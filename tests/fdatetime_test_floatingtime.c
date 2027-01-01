@@ -22,6 +22,7 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -2907,6 +2908,531 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the conversion of specific floatingtime values to a string
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_floatingtime_string_values(
+     void )
+{
+	uint64_t values[ 32 ] = {
+		0x40e5f3b000000000,
+		0x40e5f73000000000,
+		0x40e5fb1000000000,
+		0x40e5fed000000000,
+		0x40e602b000000000,
+		0x40e6067000000000,
+		0x40e60a5000000000,
+		0x40e60e3000000000,
+		0x40e611f000000000,
+		0x40e615d000000000,
+		0x40e6199000000000,
+		0x40e61d7000000000,
+		0x40e6215000000000,
+		0x40e624f000000000,
+		0x40e628d000000000,
+		0x40e62c9000000000,
+		0x40e6307000000000,
+		0x40e6343000000000,
+		0x40e6381000000000,
+		0x40e63bf000000000,
+		0x40e63fb000000000,
+		0x40e6439000000000,
+		0x40e6475000000000,
+		0x40e64b3000000000,
+		0x4002000000000000,
+		0x404e200000000000,
+		0x404ea00000000000,
+		0x40e1d5a800000000,
+		0x40e1dd2800000000,
+		0x40e2038800000000,
+		0x41469240a0000000,
+		0x4146e36000000000 };
+
+	const char *expected_strings[ 32 ] = {
+		"2023-01-31T12:00:00.000000000",
+		"2023-02-28T12:00:00.000000000",
+		"2023-03-31T12:00:00.000000000",
+		"2023-04-30T12:00:00.000000000",
+		"2023-05-31T12:00:00.000000000",
+		"2023-06-30T12:00:00.000000000",
+		"2023-07-31T12:00:00.000000000",
+		"2023-08-31T12:00:00.000000000",
+		"2023-09-30T12:00:00.000000000",
+		"2023-10-31T12:00:00.000000000",
+		"2023-11-30T12:00:00.000000000",
+		"2023-12-31T12:00:00.000000000",
+		"2024-01-31T12:00:00.000000000",
+		"2024-02-29T12:00:00.000000000",
+		"2024-03-31T12:00:00.000000000",
+		"2024-04-30T12:00:00.000000000",
+		"2024-05-31T12:00:00.000000000",
+		"2024-06-30T12:00:00.000000000",
+		"2024-07-31T12:00:00.000000000",
+		"2024-08-31T12:00:00.000000000",
+		"2024-09-30T12:00:00.000000000",
+		"2024-10-31T12:00:00.000000000",
+		"2024-11-30T12:00:00.000000000",
+		"2024-12-31T12:00:00.000000000",
+		"1900-01-01T06:00:00.000000000",
+		"1900-02-28T06:00:00.000000000",
+		"1900-03-01T06:00:00.000000000",
+		"1999-12-31T06:00:00.000000000",
+		"2000-02-29T06:00:00.000000000",
+		"2001-01-01T06:00:00.000000000",
+		"9999-12-31T06:00:00.000000000",
+		"(0x4146e36000000000)" };
+
+	uint8_t string[ 64 ];
+
+	libcerror_error_t *error                  = NULL;
+	libfdatetime_floatingtime_t *floatingtime = NULL;
+	size_t expected_size                      = 0;
+	size_t string_size                        = 0;
+	int result                                = 0;
+	int value_index                           = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_floatingtime_initialize(
+	          &floatingtime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "floatingtime",
+	 floatingtime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	for( value_index = 0;
+	     value_index < 32;
+	     value_index++ )
+	{
+		result = libfdatetime_floatingtime_copy_from_64bit(
+		          floatingtime,
+		          values[ value_index ],
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		expected_size = narrow_string_length(
+		                 expected_strings[ value_index ] ) + 1;
+
+		result = libfdatetime_floatingtime_get_string_size(
+		          floatingtime,
+		          &string_size,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 expected_size );
+
+		result = libfdatetime_floatingtime_copy_to_utf8_string(
+		          floatingtime,
+		          string,
+		          64,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          string,
+		          expected_strings[ value_index ],
+		          expected_size );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+	}
+	/* Clean up
+	 */
+	result = libfdatetime_floatingtime_free(
+	          &floatingtime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "floatingtime",
+	 floatingtime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( floatingtime != NULL )
+	{
+		libfdatetime_floatingtime_free(
+		 &floatingtime,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the error cases of the floatingtime string functions
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_floatingtime_string_errors(
+     void )
+{
+	uint8_t utf8_string[ 64 ];
+	uint16_t utf16_string[ 64 ];
+	uint32_t utf32_string[ 64 ];
+
+	libcerror_error_t *error                  = NULL;
+	libfdatetime_floatingtime_t *floatingtime = NULL;
+	size_t string_index                       = 0;
+	size_t string_size                        = 0;
+	int result                                = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_floatingtime_initialize(
+	          &floatingtime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "floatingtime",
+	 floatingtime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_floatingtime_copy_from_64bit(
+	          floatingtime,
+	          0x40e5f90000000000,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases with unsupported string format flags
+	 */
+	string_size = 99;
+
+	result = libfdatetime_floatingtime_get_string_size(
+	          floatingtime,
+	          &string_size,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 99 );
+
+	result = libfdatetime_floatingtime_copy_to_utf8_string_with_index(
+	          floatingtime,
+	          utf8_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_floatingtime_copy_to_utf16_string_with_index(
+	          floatingtime,
+	          utf16_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_floatingtime_copy_to_utf32_string_with_index(
+	          floatingtime,
+	          utf32_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	/* Test error cases with a value that is represented in hexadecimal
+	 */
+	result = libfdatetime_floatingtime_copy_from_64bit(
+	          floatingtime,
+	          0x4146e36000000000,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_floatingtime_get_string_size(
+	          floatingtime,
+	          &string_size,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 21 );
+
+	result = libfdatetime_floatingtime_get_string_size(
+	          floatingtime,
+	          &string_size,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_TIME,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 21 );
+
+	result = libfdatetime_floatingtime_copy_to_utf8_string_with_index(
+	          floatingtime,
+	          utf8_string,
+	          20,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_floatingtime_copy_to_utf16_string_with_index(
+	          floatingtime,
+	          utf16_string,
+	          20,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_floatingtime_copy_to_utf32_string_with_index(
+	          floatingtime,
+	          utf32_string,
+	          20,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	/* Clean up
+	 */
+	result = libfdatetime_floatingtime_free(
+	          &floatingtime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "floatingtime",
+	 floatingtime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( floatingtime != NULL )
+	{
+		libfdatetime_floatingtime_free(
+		 &floatingtime,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -3001,6 +3527,14 @@ int main(
 	FDATETIME_TEST_RUN(
 	 "libfdatetime_floatingtime_copy_to_utf32_string_with_index",
 	 fdatetime_test_floatingtime_copy_to_utf32_string_with_index );
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_floatingtime_string_values",
+	 fdatetime_test_floatingtime_string_values );
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_floatingtime_string_errors",
+	 fdatetime_test_floatingtime_string_errors );
 
 	return( EXIT_SUCCESS );
 

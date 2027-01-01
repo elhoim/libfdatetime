@@ -22,6 +22,7 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -2535,6 +2536,721 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the conversion of specific systemtime values to a string
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_systemtime_string_values(
+     void )
+{
+	uint8_t byte_streams[ 28 ][ 16 ] = {
+		{ 0xe7, 0x07, 0x01, 0x00, 0x02, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x02, 0x00, 0x02, 0x00, 0x1c, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x03, 0x00, 0x05, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x04, 0x00, 0x00, 0x00, 0x1e, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x05, 0x00, 0x03, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x06, 0x00, 0x05, 0x00, 0x1e, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x07, 0x00, 0x01, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x08, 0x00, 0x04, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x09, 0x00, 0x06, 0x00, 0x1e, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x0a, 0x00, 0x02, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x0b, 0x00, 0x04, 0x00, 0x1e, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe7, 0x07, 0x0c, 0x00, 0x00, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x01, 0x00, 0x03, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x02, 0x00, 0x04, 0x00, 0x1d, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x03, 0x00, 0x00, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x04, 0x00, 0x02, 0x00, 0x1e, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x05, 0x00, 0x05, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x06, 0x00, 0x00, 0x00, 0x1e, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x07, 0x00, 0x03, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x08, 0x00, 0x06, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x09, 0x00, 0x01, 0x00, 0x1e, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x0a, 0x00, 0x04, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x0b, 0x00, 0x06, 0x00, 0x1e, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0xe8, 0x07, 0x0c, 0x00, 0x02, 0x00, 0x1f, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 },
+		{ 0x41, 0x06, 0x01, 0x00, 0x01, 0x00, 0x01, 0x00, 0x17, 0x00, 0x3b, 0x00, 0x3b, 0x00, 0x7b, 0x00 },
+		{ 0x6c, 0x07, 0x02, 0x00, 0x03, 0x00, 0x1c, 0x00, 0x17, 0x00, 0x3b, 0x00, 0x3b, 0x00, 0x7b, 0x00 },
+		{ 0xd0, 0x07, 0x02, 0x00, 0x02, 0x00, 0x1d, 0x00, 0x17, 0x00, 0x3b, 0x00, 0x3b, 0x00, 0x7b, 0x00 },
+		{ 0x0f, 0x27, 0x0c, 0x00, 0x05, 0x00, 0x1f, 0x00, 0x17, 0x00, 0x3b, 0x00, 0x3b, 0x00, 0x7b, 0x00 } };
+
+	const char *expected_strings[ 28 ] = {
+		"2023-01-31T13:14:15.123000000",
+		"2023-02-28T13:14:15.123000000",
+		"2023-03-31T13:14:15.123000000",
+		"2023-04-30T13:14:15.123000000",
+		"2023-05-31T13:14:15.123000000",
+		"2023-06-30T13:14:15.123000000",
+		"2023-07-31T13:14:15.123000000",
+		"2023-08-31T13:14:15.123000000",
+		"2023-09-30T13:14:15.123000000",
+		"2023-10-31T13:14:15.123000000",
+		"2023-11-30T13:14:15.123000000",
+		"2023-12-31T13:14:15.123000000",
+		"2024-01-31T13:14:15.123000000",
+		"2024-02-29T13:14:15.123000000",
+		"2024-03-31T13:14:15.123000000",
+		"2024-04-30T13:14:15.123000000",
+		"2024-05-31T13:14:15.123000000",
+		"2024-06-30T13:14:15.123000000",
+		"2024-07-31T13:14:15.123000000",
+		"2024-08-31T13:14:15.123000000",
+		"2024-09-30T13:14:15.123000000",
+		"2024-10-31T13:14:15.123000000",
+		"2024-11-30T13:14:15.123000000",
+		"2024-12-31T13:14:15.123000000",
+		"1601-01-01T23:59:59.123000000",
+		"1900-02-28T23:59:59.123000000",
+		"2000-02-29T23:59:59.123000000",
+		"9999-12-31T23:59:59.123000000" };
+
+	uint8_t string[ 64 ];
+
+	libcerror_error_t *error              = NULL;
+	libfdatetime_systemtime_t *systemtime = NULL;
+	size_t expected_size                  = 0;
+	size_t string_size                    = 0;
+	int result                            = 0;
+	int value_index                       = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_systemtime_initialize(
+	          &systemtime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "systemtime",
+	 systemtime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	for( value_index = 0;
+	     value_index < 28;
+	     value_index++ )
+	{
+		result = libfdatetime_systemtime_copy_from_byte_stream(
+		          systemtime,
+		          byte_streams[ value_index ],
+		          16,
+		          LIBFDATETIME_ENDIAN_LITTLE,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		expected_size = narrow_string_length(
+		                 expected_strings[ value_index ] ) + 1;
+
+		result = libfdatetime_systemtime_get_string_size(
+		          systemtime,
+		          &string_size,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 expected_size );
+
+		result = libfdatetime_systemtime_copy_to_utf8_string(
+		          systemtime,
+		          string,
+		          64,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          string,
+		          expected_strings[ value_index ],
+		          expected_size );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+	}
+	/* Clean up
+	 */
+	result = libfdatetime_systemtime_free(
+	          &systemtime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "systemtime",
+	 systemtime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( systemtime != NULL )
+	{
+		libfdatetime_systemtime_free(
+		 &systemtime,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Determines if a character fits the layout of the hexadecimal representation
+ * of a systemtime: "(0x#### 0x#### 0x#### 0x#### 0x#### 0x#### 0x#### 0x####)"
+ * Returns 1 if it does or 0 if not
+ */
+int fdatetime_test_systemtime_is_hexadecimal_layout(
+     uint32_t character,
+     int character_index )
+{
+	const char *layout = "(0x#### 0x#### 0x#### 0x#### 0x#### 0x#### 0x#### 0x####)";
+
+	if( layout[ character_index ] != '#' )
+	{
+		return( character == (uint32_t) layout[ character_index ] );
+	}
+	return( ( ( character >= (uint32_t) '0' )
+	       && ( character <= (uint32_t) '9' ) )
+	     || ( ( character >= (uint32_t) 'a' )
+	       && ( character <= (uint32_t) 'f' ) ) );
+}
+
+/* Tests the error cases of the systemtime string functions
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_systemtime_string_errors(
+     void )
+{
+	uint8_t utf8_string[ 64 ];
+	uint16_t utf16_string[ 64 ];
+	uint32_t utf32_string[ 64 ];
+
+	uint8_t invalid_byte_streams[ 13 ][ 16 ] = {
+		{ 0xe8, 0x07, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe8, 0x03 },
+		{ 0xe8, 0x07, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x00, 0x00 },
+		{ 0xe8, 0x07, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xe8, 0x07, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0x10, 0x27, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xe8, 0x07, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xe8, 0x07, 0x0d, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xe8, 0x07, 0x01, 0x00, 0x07, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xe8, 0x07, 0x01, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xe8, 0x07, 0x04, 0x00, 0x00, 0x00, 0x1f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xe7, 0x07, 0x02, 0x00, 0x00, 0x00, 0x1d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0x6c, 0x07, 0x02, 0x00, 0x00, 0x00, 0x1d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xe8, 0x07, 0x02, 0x00, 0x00, 0x00, 0x1e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } };
+
+	uint8_t letters_byte_stream[ 16 ] = { 0xcd, 0xab, 0xde, 0xbc, 0xef, 0xcd, 0xfa, 0xde, 0xab, 0xef, 0xbc, 0xfa, 0xcd, 0xab, 0xff, 0xff };
+
+	uint8_t valid_byte_stream[ 16 ] = { 0xe8, 0x07, 0x02, 0x00, 0x04, 0x00, 0x1d, 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0f, 0x00, 0x7b, 0x00 };
+
+	libcerror_error_t *error              = NULL;
+	libfdatetime_systemtime_t *systemtime = NULL;
+	size_t string_index                   = 0;
+	size_t string_size                    = 0;
+	int result                            = 0;
+	int value_index                       = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_systemtime_initialize(
+	          &systemtime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "systemtime",
+	 systemtime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_systemtime_copy_from_byte_stream(
+	          systemtime,
+	          valid_byte_stream,
+	          16,
+	          LIBFDATETIME_ENDIAN_LITTLE,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases with unsupported string format flags
+	 */
+	string_size = 99;
+
+	result = libfdatetime_systemtime_get_string_size(
+	          systemtime,
+	          &string_size,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 99 );
+
+	result = libfdatetime_systemtime_copy_to_utf8_string_with_index(
+	          systemtime,
+	          utf8_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_systemtime_copy_to_utf16_string_with_index(
+	          systemtime,
+	          utf16_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_systemtime_copy_to_utf32_string_with_index(
+	          systemtime,
+	          utf32_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	/* Test invalid values, which are represented in hexadecimal
+	 */
+	for( value_index = 0;
+	     value_index < 13;
+	     value_index++ )
+	{
+		result = libfdatetime_systemtime_copy_from_byte_stream(
+		          systemtime,
+		          invalid_byte_streams[ value_index ],
+		          16,
+		          LIBFDATETIME_ENDIAN_LITTLE,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libfdatetime_systemtime_get_string_size(
+		          systemtime,
+		          &string_size,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 (size_t) 58 );
+
+		result = libfdatetime_systemtime_get_string_size(
+		          systemtime,
+		          &string_size,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 (size_t) 58 );
+
+		result = libfdatetime_systemtime_get_string_size(
+		          systemtime,
+		          &string_size,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_TIME,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 (size_t) 58 );
+
+		result = libfdatetime_systemtime_copy_to_utf8_string(
+		          systemtime,
+		          utf8_string,
+		          64,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_UINT8(
+		 "utf8_string[ 0 ]",
+		 utf8_string[ 0 ],
+		 (uint8_t) '(' );
+	}
+	/* Test error cases with a value that is represented in hexadecimal
+	 */
+	result = libfdatetime_systemtime_copy_to_utf8_string_with_index(
+	          systemtime,
+	          utf8_string,
+	          57,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_systemtime_copy_to_utf16_string_with_index(
+	          systemtime,
+	          utf16_string,
+	          57,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_systemtime_copy_to_utf32_string_with_index(
+	          systemtime,
+	          utf32_string,
+	          57,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	/* Test the layout of a hexadecimal representation which contains the digits a to f
+	 */
+	result = libfdatetime_systemtime_copy_from_byte_stream(
+	          systemtime,
+	          letters_byte_stream,
+	          16,
+	          LIBFDATETIME_ENDIAN_LITTLE,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_systemtime_copy_to_utf8_string(
+	          systemtime,
+	          utf8_string,
+	          64,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( value_index = 0;
+	     value_index < 58;
+	     value_index++ )
+	{
+		result = fdatetime_test_systemtime_is_hexadecimal_layout(
+		          (uint32_t) utf8_string[ value_index ],
+		          value_index );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = libfdatetime_systemtime_copy_to_utf16_string(
+	          systemtime,
+	          utf16_string,
+	          64,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( value_index = 0;
+	     value_index < 58;
+	     value_index++ )
+	{
+		result = fdatetime_test_systemtime_is_hexadecimal_layout(
+		          (uint32_t) utf16_string[ value_index ],
+		          value_index );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = libfdatetime_systemtime_copy_to_utf32_string(
+	          systemtime,
+	          utf32_string,
+	          64,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( value_index = 0;
+	     value_index < 58;
+	     value_index++ )
+	{
+		result = fdatetime_test_systemtime_is_hexadecimal_layout(
+		          (uint32_t) utf32_string[ value_index ],
+		          value_index );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	/* Clean up
+	 */
+	result = libfdatetime_systemtime_free(
+	          &systemtime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "systemtime",
+	 systemtime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( systemtime != NULL )
+	{
+		libfdatetime_systemtime_free(
+		 &systemtime,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2590,6 +3306,14 @@ int main(
 	 "libfdatetime_systemtime_copy_to_utf8_string_with_index",
 	 fdatetime_test_systemtime_copy_to_utf8_string_with_index );
 
+#if defined( __GNUC__ ) && !defined( LIBFDATETIME_DLL_IMPORT )
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_internal_systemtime_copy_to_utf16_string_in_hexadecimal",
+	 fdatetime_test_internal_systemtime_copy_to_utf16_string_in_hexadecimal );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBFDATETIME_DLL_IMPORT ) */
+
 	FDATETIME_TEST_RUN(
 	 "libfdatetime_systemtime_copy_to_utf16_string",
 	 fdatetime_test_systemtime_copy_to_utf16_string );
@@ -2598,6 +3322,14 @@ int main(
 	 "libfdatetime_systemtime_copy_to_utf16_string_with_index",
 	 fdatetime_test_systemtime_copy_to_utf16_string_with_index );
 
+#if defined( __GNUC__ ) && !defined( LIBFDATETIME_DLL_IMPORT )
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_internal_systemtime_copy_to_utf32_string_in_hexadecimal",
+	 fdatetime_test_internal_systemtime_copy_to_utf32_string_in_hexadecimal );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBFDATETIME_DLL_IMPORT ) */
+
 	FDATETIME_TEST_RUN(
 	 "libfdatetime_systemtime_copy_to_utf32_string",
 	 fdatetime_test_systemtime_copy_to_utf32_string );
@@ -2605,6 +3337,14 @@ int main(
 	FDATETIME_TEST_RUN(
 	 "libfdatetime_systemtime_copy_to_utf32_string_with_index",
 	 fdatetime_test_systemtime_copy_to_utf32_string_with_index );
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_systemtime_string_values",
+	 fdatetime_test_systemtime_string_values );
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_systemtime_string_errors",
+	 fdatetime_test_systemtime_string_errors );
 
 	return( EXIT_SUCCESS );
 

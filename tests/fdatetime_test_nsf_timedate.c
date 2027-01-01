@@ -22,6 +22,7 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -2693,6 +2694,621 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the conversion of specific NSF timedate values to a string
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_nsf_timedate_string_values(
+     void )
+{
+	uint64_t values[ 32 ] = {
+		0x002589480048b774,
+		0x002589640048b774,
+		0x002589830048b774,
+		0x002589a10048b774,
+		0x002589c00048b774,
+		0x002589de0048b774,
+		0x002589fd0048b774,
+		0x00258a1c0048b774,
+		0x00258a3a0048b774,
+		0x00258a590048b774,
+		0x00258a770048b774,
+		0x00258a960048b774,
+		0x00258ab50048b774,
+		0x00258ad20048b774,
+		0x00258af10048b774,
+		0x00258b0f0048b774,
+		0x00258b2e0048b774,
+		0x00258b4c0048b774,
+		0x00258b6b0048b774,
+		0x00258b8a0048b774,
+		0x00258ba80048b774,
+		0x00258bc70048b774,
+		0x00258be50048b774,
+		0x00258c040048b774,
+		0x00232f160083d5d4,
+		0x0024d9e80083d5d4,
+		0x002568940083d5d4,
+		0x002569c60083d5d4,
+		0x0025f7410083d5d4,
+		0x0051fe2c0083d5d4,
+		0x00ffffff00000000,
+		0x00258acf0083d600 };
+
+	const char *expected_strings[ 32 ] = {
+		"2023-01-31T13:14:15.560000000",
+		"2023-02-28T13:14:15.560000000",
+		"2023-03-31T13:14:15.560000000",
+		"2023-04-30T13:14:15.560000000",
+		"2023-05-31T13:14:15.560000000",
+		"2023-06-30T13:14:15.560000000",
+		"2023-07-31T13:14:15.560000000",
+		"2023-08-31T13:14:15.560000000",
+		"2023-09-30T13:14:15.560000000",
+		"2023-10-31T13:14:15.560000000",
+		"2023-11-30T13:14:15.560000000",
+		"2023-12-31T13:14:15.560000000",
+		"2024-01-31T13:14:15.560000000",
+		"2024-02-29T13:14:15.560000000",
+		"2024-03-31T13:14:15.560000000",
+		"2024-04-30T13:14:15.560000000",
+		"2024-05-31T13:14:15.560000000",
+		"2024-06-30T13:14:15.560000000",
+		"2024-07-31T13:14:15.560000000",
+		"2024-08-31T13:14:15.560000000",
+		"2024-09-30T13:14:15.560000000",
+		"2024-10-31T13:14:15.560000000",
+		"2024-11-30T13:14:15.560000000",
+		"2024-12-31T13:14:15.560000000",
+		"1601-01-01T23:59:59.560000000",
+		"1900-03-01T23:59:59.560000000",
+		"2000-02-29T23:59:59.560000000",
+		"2000-12-31T23:59:59.560000000",
+		"2100-03-01T23:59:59.560000000",
+		"9999-12-31T23:59:59.560000000",
+		"(0x00ffffff 0x00000000)",
+		"(0x00258acf 0x0083d600)" };
+
+	uint8_t string[ 64 ];
+
+	libcerror_error_t *error                  = NULL;
+	libfdatetime_nsf_timedate_t *nsf_timedate = NULL;
+	size_t expected_size                      = 0;
+	size_t string_size                        = 0;
+	int result                                = 0;
+	int value_index                           = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_nsf_timedate_initialize(
+	          &nsf_timedate,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "nsf_timedate",
+	 nsf_timedate );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	for( value_index = 0;
+	     value_index < 32;
+	     value_index++ )
+	{
+		result = libfdatetime_nsf_timedate_copy_from_64bit(
+		          nsf_timedate,
+		          values[ value_index ],
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		expected_size = narrow_string_length(
+		                 expected_strings[ value_index ] ) + 1;
+
+		result = libfdatetime_nsf_timedate_get_string_size(
+		          nsf_timedate,
+		          &string_size,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 expected_size );
+
+		result = libfdatetime_nsf_timedate_copy_to_utf8_string(
+		          nsf_timedate,
+		          string,
+		          64,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          string,
+		          expected_strings[ value_index ],
+		          expected_size );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+	}
+	/* Clean up
+	 */
+	result = libfdatetime_nsf_timedate_free(
+	          &nsf_timedate,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "nsf_timedate",
+	 nsf_timedate );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( nsf_timedate != NULL )
+	{
+		libfdatetime_nsf_timedate_free(
+		 &nsf_timedate,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the error cases of the NSF timedate string functions
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_nsf_timedate_string_errors(
+     void )
+{
+	uint8_t utf8_string[ 64 ];
+	uint16_t utf16_string[ 64 ];
+	uint32_t utf32_string[ 64 ];
+
+	libcerror_error_t *error                  = NULL;
+	libfdatetime_nsf_timedate_t *nsf_timedate = NULL;
+	size_t string_index                       = 0;
+	size_t string_size                        = 0;
+	int result                                = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_nsf_timedate_initialize(
+	          &nsf_timedate,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "nsf_timedate",
+	 nsf_timedate );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_nsf_timedate_copy_from_64bit(
+	          nsf_timedate,
+	          0x002586a100000000,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases with unsupported string format flags
+	 */
+	string_size = 99;
+
+	result = libfdatetime_nsf_timedate_get_string_size(
+	          nsf_timedate,
+	          &string_size,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 99 );
+
+	result = libfdatetime_nsf_timedate_copy_to_utf8_string_with_index(
+	          nsf_timedate,
+	          utf8_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_nsf_timedate_copy_to_utf16_string_with_index(
+	          nsf_timedate,
+	          utf16_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_nsf_timedate_copy_to_utf32_string_with_index(
+	          nsf_timedate,
+	          utf32_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	/* Test error cases with a value that is represented in hexadecimal
+	 */
+	result = libfdatetime_nsf_timedate_copy_from_64bit(
+	          nsf_timedate,
+	          0x00ffffff00000000,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_nsf_timedate_get_string_size(
+	          nsf_timedate,
+	          &string_size,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 24 );
+
+	result = libfdatetime_nsf_timedate_get_string_size(
+	          nsf_timedate,
+	          &string_size,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_TIME,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 24 );
+
+	/* Test a value with an hours value of 24
+	 */
+	result = libfdatetime_nsf_timedate_copy_from_64bit(
+	          nsf_timedate,
+	          0x00258acf0083d600,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_nsf_timedate_get_string_size(
+	          nsf_timedate,
+	          &string_size,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 24 );
+
+	result = libfdatetime_nsf_timedate_get_string_size(
+	          nsf_timedate,
+	          &string_size,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_TIME,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 24 );
+
+	result = libfdatetime_nsf_timedate_copy_from_64bit(
+	          nsf_timedate,
+	          0x00ffffff00000000,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_nsf_timedate_copy_to_utf8_string_with_index(
+	          nsf_timedate,
+	          utf8_string,
+	          23,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_nsf_timedate_copy_to_utf16_string_with_index(
+	          nsf_timedate,
+	          utf16_string,
+	          23,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_nsf_timedate_copy_to_utf32_string_with_index(
+	          nsf_timedate,
+	          NULL,
+	          64,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfdatetime_nsf_timedate_copy_to_utf32_string_with_index(
+	          nsf_timedate,
+	          utf32_string,
+	          23,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	/* Clean up
+	 */
+	result = libfdatetime_nsf_timedate_free(
+	          &nsf_timedate,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "nsf_timedate",
+	 nsf_timedate );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( nsf_timedate != NULL )
+	{
+		libfdatetime_nsf_timedate_free(
+		 &nsf_timedate,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2787,6 +3403,14 @@ int main(
 	FDATETIME_TEST_RUN(
 	 "libfdatetime_nsf_timedate_copy_to_utf32_string_with_index",
 	 fdatetime_test_nsf_timedate_copy_to_utf32_string_with_index );
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_nsf_timedate_string_values",
+	 fdatetime_test_nsf_timedate_string_values );
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_nsf_timedate_string_errors",
+	 fdatetime_test_nsf_timedate_string_errors );
 
 	return( EXIT_SUCCESS );
 
