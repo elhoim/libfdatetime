@@ -22,6 +22,7 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -266,6 +267,250 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libfdatetime_filetime_add function
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_filetime_add(
+     void )
+{
+	libcerror_error_t *error                     = NULL;
+	libfdatetime_filetime_t *additional_filetime = NULL;
+	libfdatetime_filetime_t *filetime            = NULL;
+	uint64_t value_64bit                         = 0;
+	int result                                   = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_filetime_initialize(
+	          &filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "filetime",
+	 filetime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_filetime_initialize(
+	          &additional_filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "additional_filetime",
+	 additional_filetime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_filetime_copy_from_64bit(
+	          filetime,
+	          0x0000000100000002ULL,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_filetime_copy_from_64bit(
+	          additional_filetime,
+	          0x0000001000000020ULL,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libfdatetime_filetime_add(
+	          filetime,
+	          additional_filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_filetime_copy_to_64bit(
+	          filetime,
+	          &value_64bit,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_UINT64(
+	 "value_64bit",
+	 value_64bit,
+	 (uint64_t) 0x0000001100000022ULL );
+
+	result = libfdatetime_filetime_copy_to_64bit(
+	          additional_filetime,
+	          &value_64bit,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_UINT64(
+	 "value_64bit",
+	 value_64bit,
+	 (uint64_t) 0x0000001000000020ULL );
+
+	/* Test error cases
+	 */
+	result = libfdatetime_filetime_add(
+	          NULL,
+	          additional_filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfdatetime_filetime_add(
+	          filetime,
+	          NULL,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfdatetime_filetime_copy_to_64bit(
+	          filetime,
+	          &value_64bit,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_UINT64(
+	 "value_64bit",
+	 value_64bit,
+	 (uint64_t) 0x0000001100000022ULL );
+
+	/* Clean up
+	 */
+	result = libfdatetime_filetime_free(
+	          &additional_filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "additional_filetime",
+	 additional_filetime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_filetime_free(
+	          &filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "filetime",
+	 filetime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( additional_filetime != NULL )
+	{
+		libfdatetime_filetime_free(
+		 &additional_filetime,
+		 NULL );
+	}
+	if( filetime != NULL )
+	{
+		libfdatetime_filetime_free(
+		 &filetime,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -2766,6 +3011,575 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the conversion of specific FILETIME values to a string
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_filetime_string_values(
+     void )
+{
+	uint64_t values[ 34 ] = {
+		0x01d93575ead24407,
+		0x01d94b768e634407,
+		0x01d963d2b1318407,
+		0x01d97b65a9960407,
+		0x01d993c1cc644407,
+		0x01d9ab54c4c8c407,
+		0x01d9c3b0e7970407,
+		0x01d9dc0d0a654407,
+		0x01d9f3a002c9c407,
+		0x01da0bfc25980407,
+		0x01da238f1dfc8407,
+		0x01da3beb40cac407,
+		0x01da544763990407,
+		0x01da6b113193c407,
+		0x01da836d54620407,
+		0x01da9b004cc68407,
+		0x01dab35c6f94c407,
+		0x01dacaef67f94407,
+		0x01dae34b8ac78407,
+		0x01dafba7ad95c407,
+		0x01db133aa5fa4407,
+		0x01db2b96c8c88407,
+		0x01db4329c12d0407,
+		0x01db5b85e3fb4407,
+		0x000000c929e40007,
+		0x006efd1483d6c007,
+		0x006efea6d8aa4007,
+		0x014f6661ee238007,
+		0x01bf831115b08007,
+		0x01c07385c8180007,
+		0x01c0744ef281c007,
+		0x022fa08967a74007,
+		0x24c85a5ed13a8007,
+		0xffffffffffffffff };
+
+	const char *expected_strings[ 34 ] = {
+		"2023-01-31T13:14:15.123456700",
+		"2023-02-28T13:14:15.123456700",
+		"2023-03-31T13:14:15.123456700",
+		"2023-04-30T13:14:15.123456700",
+		"2023-05-31T13:14:15.123456700",
+		"2023-06-30T13:14:15.123456700",
+		"2023-07-31T13:14:15.123456700",
+		"2023-08-31T13:14:15.123456700",
+		"2023-09-30T13:14:15.123456700",
+		"2023-10-31T13:14:15.123456700",
+		"2023-11-30T13:14:15.123456700",
+		"2023-12-31T13:14:15.123456700",
+		"2024-01-31T13:14:15.123456700",
+		"2024-02-29T13:14:15.123456700",
+		"2024-03-31T13:14:15.123456700",
+		"2024-04-30T13:14:15.123456700",
+		"2024-05-31T13:14:15.123456700",
+		"2024-06-30T13:14:15.123456700",
+		"2024-07-31T13:14:15.123456700",
+		"2024-08-31T13:14:15.123456700",
+		"2024-09-30T13:14:15.123456700",
+		"2024-10-31T13:14:15.123456700",
+		"2024-11-30T13:14:15.123456700",
+		"2024-12-31T13:14:15.123456700",
+		"1601-01-01T23:59:59.123456700",
+		"1699-12-30T23:59:59.123456700",
+		"1700-01-01T23:59:59.123456700",
+		"1900-03-01T23:59:59.123456700",
+		"2000-02-29T23:59:59.123456700",
+		"2000-12-31T23:59:59.123456700",
+		"2001-01-01T23:59:59.123456700",
+		"2100-03-01T23:59:59.123456700",
+		"9999-12-31T23:59:59.123456700",
+		"(0xffffffff 0xffffffff)" };
+
+	uint8_t string[ 64 ];
+
+	libcerror_error_t *error          = NULL;
+	libfdatetime_filetime_t *filetime = NULL;
+	size_t expected_size              = 0;
+	size_t string_size                = 0;
+	int result                        = 0;
+	int value_index                   = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_filetime_initialize(
+	          &filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "filetime",
+	 filetime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	for( value_index = 0;
+	     value_index < 34;
+	     value_index++ )
+	{
+		result = libfdatetime_filetime_copy_from_64bit(
+		          filetime,
+		          values[ value_index ],
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		expected_size = narrow_string_length(
+		                 expected_strings[ value_index ] ) + 1;
+
+		result = libfdatetime_filetime_get_string_size(
+		          filetime,
+		          &string_size,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 expected_size );
+
+		result = libfdatetime_filetime_copy_to_utf8_string(
+		          filetime,
+		          string,
+		          64,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+		          &error );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FDATETIME_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          string,
+		          expected_strings[ value_index ],
+		          expected_size );
+
+		FDATETIME_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+	}
+	/* Clean up
+	 */
+	result = libfdatetime_filetime_free(
+	          &filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "filetime",
+	 filetime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( filetime != NULL )
+	{
+		libfdatetime_filetime_free(
+		 &filetime,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the error cases of the FILETIME string functions
+ * Returns 1 if successful or 0 if not
+ */
+int fdatetime_test_filetime_string_errors(
+     void )
+{
+	uint8_t utf8_string[ 64 ];
+	uint16_t utf16_string[ 64 ];
+	uint32_t utf32_string[ 64 ];
+
+	libcerror_error_t *error          = NULL;
+	libfdatetime_filetime_t *filetime = NULL;
+	size_t string_index               = 0;
+	size_t string_size                = 0;
+	int result                        = 0;
+
+	/* Initialize test
+	 */
+	result = libfdatetime_filetime_initialize(
+	          &filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "filetime",
+	 filetime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_filetime_copy_from_64bit(
+	          filetime,
+	          0x01cb3a623d0a17ce,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases with unsupported string format flags
+	 */
+	string_size = 99;
+
+	result = libfdatetime_filetime_get_string_size(
+	          filetime,
+	          &string_size,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 99 );
+
+	result = libfdatetime_filetime_copy_to_utf8_string_with_index(
+	          filetime,
+	          utf8_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_filetime_copy_to_utf16_string_with_index(
+	          filetime,
+	          utf16_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_filetime_copy_to_utf32_string_with_index(
+	          filetime,
+	          utf32_string,
+	          64,
+	          &string_index,
+	          0,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	/* Test error cases with a value that is represented in hexadecimal
+	 */
+	result = libfdatetime_filetime_copy_from_64bit(
+	          filetime,
+	          0xffffffffffffffff,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdatetime_filetime_get_string_size(
+	          filetime,
+	          &string_size,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 24 );
+
+	result = libfdatetime_filetime_get_string_size(
+	          filetime,
+	          &string_size,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_TIME,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 24 );
+
+	result = libfdatetime_filetime_copy_to_utf8_string_with_index(
+	          filetime,
+	          utf8_string,
+	          23,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_filetime_copy_to_utf16_string_with_index(
+	          filetime,
+	          NULL,
+	          64,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfdatetime_filetime_copy_to_utf16_string_with_index(
+	          filetime,
+	          utf16_string,
+	          (size_t) SSIZE_MAX + 1,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfdatetime_filetime_copy_to_utf16_string_with_index(
+	          filetime,
+	          utf16_string,
+	          23,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	result = libfdatetime_filetime_copy_to_utf32_string_with_index(
+	          filetime,
+	          utf32_string,
+	          23,
+	          &string_index,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_ISO8601 | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FDATETIME_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_SIZE(
+	 "string_index",
+	 string_index,
+	 (size_t) 0 );
+
+	/* Clean up
+	 */
+	result = libfdatetime_filetime_free(
+	          &filetime,
+	          &error );
+
+	FDATETIME_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "filetime",
+	 filetime );
+
+	FDATETIME_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( filetime != NULL )
+	{
+		libfdatetime_filetime_free(
+		 &filetime,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2789,7 +3603,9 @@ int main(
 	 "libfdatetime_filetime_free",
 	 fdatetime_test_filetime_free );
 
-	/* TODO: add test for libfdatetime_filetime_add */
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_filetime_add",
+	 fdatetime_test_filetime_add );
 
 	FDATETIME_TEST_RUN(
 	 "libfdatetime_filetime_copy_from_byte_stream",
@@ -2862,6 +3678,14 @@ int main(
 	FDATETIME_TEST_RUN(
 	 "libfdatetime_filetime_copy_to_utf32_string_with_index",
 	 fdatetime_test_filetime_copy_to_utf32_string_with_index );
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_filetime_string_values",
+	 fdatetime_test_filetime_string_values );
+
+	FDATETIME_TEST_RUN(
+	 "libfdatetime_filetime_string_errors",
+	 fdatetime_test_filetime_string_errors );
 
 	return( EXIT_SUCCESS );
 
